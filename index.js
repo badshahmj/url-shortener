@@ -7,7 +7,7 @@ const { connectToMongoDB } = require("./connect");
 const urlRoute = require("./routes/url");
 const staticRoute = require("./routes/staticRouter");
 const userRoute = require("./routes/user");
-const { restricToLoggedInUsers, checkAuth } = require("./middlewares/auth");
+const { checkForAuth, restrictTo } = require("./middlewares/auth");
 
 const app = express();
 
@@ -23,15 +23,15 @@ app.set("views", path.resolve("./views"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
-
+app.use(checkForAuth);
 app.get("/test", async (req, res) => {
   const allUrls = await URL.find({});
   return res.render("home", {
     urls: allUrls,
   });
 });
-app.use("/url", restricToLoggedInUsers, urlRoute);
-app.use("/", checkAuth, staticRoute);
+app.use("/url", restrictTo(["NORMAL", "ADMIN"]), urlRoute);
+app.use("/", staticRoute);
 app.use("/user", userRoute);
 
 app.get("/url/:shortId", async (req, res) => {
@@ -44,7 +44,7 @@ app.get("/url/:shortId", async (req, res) => {
           timestamp: Date.now(),
         },
       },
-    }
+    },
   );
 
   res.redirect(entry.redirectUrl);
